@@ -75,6 +75,8 @@ repos:
         language: python
         additional_dependencies: ["local-hooks"]
       - id: notice-file
+        # Keep the SDK's license-file selection reproducible.
+        entry: env PYTHONHASHSEED=0 generate-notice
         language: python
         additional_dependencies: ["local-hooks"]
         args: ['.']
