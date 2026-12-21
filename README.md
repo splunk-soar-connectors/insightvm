@@ -30,7 +30,7 @@ VARIABLE | REQUIRED | TYPE | DESCRIPTION
 ### Supported Actions
 
 [on poll](#action-on-poll) - Ingest scan data from the InsightVM site configured on the asset. <br>
-[make request](#action-make-request) - Call a relative InsightVM Security Console API v3 endpoint, for example /scan_engines. <br>
+[make request](#action-make-request) - Call a relative InsightVM Security Console API v3 path and return the vendor HTTP status and body. <br>
 [test connectivity](#action-test-connectivity) - Check authentication with the InsightVM instance. <br>
 [list sites](#action-list-sites) - List all sites found on the InsightVM instance. <br>
 [find assets](#action-find-assets) - Find assets on the InsightVM instance. <br>
@@ -61,7 +61,7 @@ No Output
 
 ## action: 'make request'
 
-Call a relative InsightVM Security Console API v3 endpoint, for example /scan_engines.
+Call a relative InsightVM Security Console API v3 path and return the vendor HTTP status and body.
 
 Type: **generic** <br>
 Read only: **False**
@@ -78,7 +78,6 @@ PARAMETER | REQUIRED | DESCRIPTION | TYPE | CONTAINS
 **query_parameters** | optional | Parameters to append to the URL (JSON object or query string). An example is ?key=value&key2=value2 | string | |
 **body** | optional | The body to send with the request (JSON object). An example is {'key': 'value', 'key2': 'value2'} | string | |
 **timeout** | optional | The timeout for the request in seconds. | numeric | |
-**verify_ssl** | optional | Inherited from the InsightVM asset configuration. | boolean | |
 
 #### Action Output
 
@@ -92,7 +91,6 @@ action_result.parameter.headers | string | | |
 action_result.parameter.query_parameters | string | | |
 action_result.parameter.body | string | | |
 action_result.parameter.timeout | numeric | | |
-action_result.parameter.verify_ssl | boolean | | |
 action_result.data.\*.status_code | numeric | | 200 404 500 |
 action_result.data.\*.response_body | string | | {"key": "value"} |
 summary.total_objects | numeric | | 1 |

@@ -10,48 +10,16 @@
 # the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
 # either express or implied. See the License for the specific language governing permissions
 
-from pydantic import ConfigDict
+import json
+
+from soar_sdk.abstract import SOARClient
 from soar_sdk.action_results import ActionOutput, OutputField
+from soar_sdk.exceptions import ActionFailure
+from soar_sdk.params import Param, Params
 
-
-class InsightVMOutput(ActionOutput):
-    # Keep vendor response keys beyond the documented datapaths available to existing playbooks.
-    model_config = ConfigDict(extra="allow")
-
-
-class SiteLink(InsightVMOutput):
-    href: str | None = OutputField(
-        example_values=["https://help.rapid7.com/api/3/sites/1"]
-    )
-    rel: str | None = OutputField(example_values=["self"])
-
-
-class SiteVulnerabilityCounts(InsightVMOutput):
-    critical: int | None = OutputField(example_values=[360])
-    moderate: int | None = OutputField(example_values=[617])
-    severe: int | None = OutputField(example_values=[3060])
-    total: int | None = OutputField(example_values=[4037])
-
-
-class SiteOutput(InsightVMOutput):
-    id: int | None = OutputField(example_values=[1], column_name="ID")
-    name: str | None = OutputField(example_values=["Test"], column_name="Name")
-    risk_score: float | None = OutputField(
-        alias="riskScore", example_values=[1199460], column_name="Risk Score"
-    )
-    assets: int | None = OutputField(example_values=[10])
-    description: str | None = OutputField(example_values=["test purpose"])
-    importance: str | None = OutputField(example_values=["normal"])
-    last_scan_time: str | None = OutputField(
-        alias="lastScanTime", example_values=["2022-03-10T11:25:57.910Z"]
-    )
-    links: list[SiteLink] | None = None
-    scan_engine: int | None = OutputField(alias="scanEngine", example_values=[3])
-    scan_template: str | None = OutputField(
-        alias="scanTemplate", example_values=["full-audit-without-web-spider"]
-    )
-    type: str | None = OutputField(example_values=["static"])
-    vulnerabilities: SiteVulnerabilityCounts | None = None
+from ..asset import Asset
+from ..client import get_resources, insightvm_client
+from ._common import InsightVMOutput, failed_investigation
 
 
 class AssetAddress(InsightVMOutput):
@@ -191,35 +159,46 @@ class AssetOutput(InsightVMOutput):
     vulnerabilities: AssetVulnerabilityCounts | None = None
 
 
-class VulnerabilityLink(InsightVMOutput):
-    href: str | None = None
-    id: str | None = OutputField(example_values=["test-vulnerability"])
-    rel: str | None = OutputField(example_values=["self"])
-
-
-class VulnerabilityResult(InsightVMOutput):
-    check_id: str | None = OutputField(alias="checkId")
-    key: str | None = OutputField(example_values=["/lib/log4j-1.2.17.jar"])
-    port: int | None = OutputField(example_values=[22])
-    proof: str | None = OutputField(
-        example_values=[
-            "<p><p>Vulnerable software installed: Apache Log4j 1.2.17 (/lib/log4j-1.2.17.jar)</p></p>"
-        ]
+class FindAssetsParams(Params):
+    filters: str = Param(description="Filters used to match assets")
+    match: str = Param(
+        description="Operator to determine how to match filters",
+        default="all",
+        required=True,
+        value_list=["all", "any"],
     )
-    protocol: str | None = OutputField(example_values=["tcp"])
-    since: str | None = OutputField(example_values=["2022-03-10T11:25:22.979Z"])
-    status: str | None = OutputField(example_values=["vulnerable-version"])
 
 
-class VulnerabilityOutput(InsightVMOutput):
-    asset_id: int | None = OutputField(
-        example_values=[1], cef_types=["insightvm asset id"], column_name="Asset ID"
-    )
-    id: str | None = OutputField(column_name="Vulnerability ID")
-    instances: int | None = OutputField(example_values=[2], column_name="Instances")
-    status: str | None = OutputField(
-        example_values=["vulnerable"], column_name="Status"
-    )
-    links: list[VulnerabilityLink] | None = None
-    results: list[VulnerabilityResult] | None = None
-    since: str | None = OutputField(example_values=["2022-03-10T11:25:22.979Z"])
+class FindAssetsSummary(ActionOutput):
+    num_assets: int = OutputField(example_values=[2])
+
+
+def find_assets(
+    params: FindAssetsParams, soar: SOARClient[FindAssetsSummary], asset: Asset
+):
+    """Find assets on the InsightVM instance."""
+    try:
+        filters = json.loads(params.filters)
+    except ValueError as error:
+        return failed_investigation(
+            "find assets", params, f"Error parsing filters: {error}"
+        )
+    if params.match not in {"all", "any"}:
+        return failed_investigation(
+            "find assets", params, "Select all or any for the match parameter."
+        )
+
+    payload = {"filters": filters, "match": params.match}
+    try:
+        with insightvm_client(asset) as client:
+            assets = [
+                AssetOutput.model_validate(item)
+                for item in get_resources(
+                    client, "/assets/search", method="POST", json=payload
+                )
+            ]
+    except ActionFailure as error:
+        return failed_investigation("find assets", params, error.message)
+    soar.set_summary(FindAssetsSummary(num_assets=len(assets)))
+    soar.set_message(f"Num assets: {len(assets)}")
+    return assets

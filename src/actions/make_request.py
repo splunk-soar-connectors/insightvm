@@ -11,17 +11,20 @@
 # either express or implied. See the License for the specific language governing permissions
 
 import json
+import re
+from typing import ClassVar
 from urllib.parse import unquote, urlsplit
 
 import httpx2
 from soar_sdk.action_results import MakeRequestOutput
 from soar_sdk.exceptions import ActionFailure
-from soar_sdk.params import MakeRequestParams, Param
+from soar_sdk.params import MakeRequestParams
 
-from .asset import Asset
-from .client import API_PREFIX, DEFAULT_TIMEOUT, insightvm_client
+from ..asset import Asset
+from ..client import API_PREFIX, DEFAULT_TIMEOUT, insightvm_client
 
 
+HEADER_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
 METHODS = {"GET", "POST", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"}
 PROTECTED_HEADERS = {
     "authorization",
@@ -35,9 +38,8 @@ PROTECTED_HEADERS = {
 
 
 class InsightVMMakeRequestParams(MakeRequestParams):
-    verify_ssl: bool | None = Param(
-        description="Inherited from the InsightVM asset configuration.", required=False
-    )
+    # TLS verification is controlled by the asset's verify_server_cert setting.
+    verify_ssl: ClassVar[None] = None
 
 
 def _endpoint(value: str) -> tuple[str, str]:
@@ -66,8 +68,8 @@ def _endpoint(value: str) -> tuple[str, str]:
     return endpoint, url.query
 
 
-def _headers(value: str | None) -> dict[str, str]:
-    headers = {"Accept": "application/json"}
+def _headers(value: str | None) -> httpx2.Headers:
+    headers = httpx2.Headers({"Accept": "application/json"})
     if not value:
         return headers
     try:
@@ -86,11 +88,21 @@ def _headers(value: str | None) -> dict[str, str]:
         raise ActionFailure(
             "The connector manages authentication, routing, and framing headers."
         )
-    return headers | supplied
+    if any(
+        not HEADER_NAME.fullmatch(name)
+        or header_value != header_value.strip(" \t")
+        or any(char != "\t" and not " " <= char <= "~" for char in header_value)
+        for name, header_value in supplied.items()
+    ):
+        raise ActionFailure(
+            "Provide valid HTTP header names and ASCII values without control characters."
+        )
+    headers.update(supplied)
+    return headers
 
 
 def make_request(params: InsightVMMakeRequestParams, asset: Asset) -> MakeRequestOutput:
-    """Call a relative InsightVM Security Console API v3 endpoint, for example /scan_engines."""
+    """Call a relative InsightVM Security Console API v3 path and return the vendor HTTP status and body."""
     endpoint, endpoint_query = _endpoint(params.endpoint)
     method = params.http_method.upper()
     if method not in METHODS:
@@ -114,10 +126,8 @@ def make_request(params: InsightVMMakeRequestParams, asset: Asset) -> MakeReques
                 )
         query.extend(httpx2.QueryParams(supplied_query).multi_items())
 
-    if params.body is not None and not any(
-        name.lower() == "content-type" for name in headers
-    ):
-        headers["Content-Type"] = "application/json"
+    if params.body is not None:
+        headers.setdefault("Content-Type", "application/json")
     with insightvm_client(asset, timeout=timeout) as client:
         response = client.request(
             method, endpoint, params=query, headers=headers, content=params.body

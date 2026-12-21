@@ -78,8 +78,14 @@ def get_object(client: httpx2.Client, endpoint: str, **kwargs: Any) -> dict[str,
 
 
 def get_resources(
-    client: httpx2.Client, endpoint: str, method: str = "GET", **kwargs: Any
+    client: httpx2.Client,
+    endpoint: str,
+    method: str = "GET",
+    *,
+    allow_single_resource: bool = False,
+    **kwargs: Any,
 ) -> Iterator[dict[str, Any]]:
+    seen = 0
     for page in range(MAX_PAGES):
         response = get_object(
             client,
@@ -89,6 +95,8 @@ def get_resources(
             **kwargs,
         )
         resources = response.get("resources", [])
+        if allow_single_resource and isinstance(resources, dict):
+            resources = [resources]
         if not isinstance(resources, list) or any(
             not isinstance(item, dict) for item in resources
         ):
@@ -96,10 +104,19 @@ def get_resources(
                 "Expected a list of resources in the InsightVM response."
             )
         yield from resources
-        total_pages = (response.get("page") or {}).get("totalPages")
-        if len(resources) < PAGE_SIZE or (
-            total_pages is not None and page + 1 >= total_pages
-        ):
+        seen += len(resources)
+        pagination = response.get("page") or {}
+        if not isinstance(pagination, dict):
+            raise ActionFailure("Expected pagination metadata from InsightVM.")
+        total_pages = pagination.get("totalPages")
+        total_resources = pagination.get("totalResources")
+        if isinstance(total_pages, int):
+            if page + 1 >= total_pages:
+                return
+        elif isinstance(total_resources, int):
+            if seen >= total_resources:
+                return
+        elif len(resources) < PAGE_SIZE:
             return
     raise ActionFailure(f"Stopped pagination after the maximum of {MAX_PAGES} pages")
 
