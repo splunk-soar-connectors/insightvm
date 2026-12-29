@@ -21,7 +21,9 @@ INSIGHTVM_ERROR_BAD_IP = "This error usually indicates that the IP or port is in
 INSIGHTVM_ERROR_BAD_CREDS = "The provided credentials were rejected by the InsightVM server"
 INSIGHTVM_ERROR_NO_SESSION_ID = "Could not get session ID from login call to InsightVM server"
 INSIGHTVM_ERROR_SERVER_CONNECTION = "Could not connect to the InsightVM server. Error string: {0}"
-INSIGHTVM_ERROR_BAD_CERT = "This error usually indicates that the certificate on the server could not be verified"
+INSIGHTVM_ERROR_BAD_CERT = (
+    "This error usually indicates that the certificate on the server could not be verified"
+)
 
 INSIGHT_SUCCESS_TEST_CONNECTIVITY = "Test Connectivity Passed"
 
@@ -37,9 +39,15 @@ MAX_PAGINATION_PAGES = 1000
 MATCH_LIST = ["any", "all"]
 
 # Constants related to "_get_error_message_from_exception"
-INSIGHTVM_ERROR_MESSAGE_UNAVAILABLE = "Error message unavailable. Please check the asset configuration and|or action parameters"
+INSIGHTVM_ERROR_MESSAGE_UNAVAILABLE = (
+    "Error message unavailable. Please check the asset configuration and|or action parameters"
+)
 
 # Constants related to "_validate_integer"
 INSIGHT_INVALID_INTEGER_ERROR_MESSAGE = "Please provide a valid integer value in the {} parameter"
-INSIGHT_NEGATIVE_INTEGER_ERROR_MESSAGE = "Please provide a valid non-negative integer value in the {} parameter"
-INSIGHT_ZERO_INTEGER_ERROR_MESSAGE = "Please provide a valid non-zero integer value in the {} parameter"
+INSIGHT_NEGATIVE_INTEGER_ERROR_MESSAGE = (
+    "Please provide a valid non-negative integer value in the {} parameter"
+)
+INSIGHT_ZERO_INTEGER_ERROR_MESSAGE = (
+    "Please provide a valid non-zero integer value in the {} parameter"
+)

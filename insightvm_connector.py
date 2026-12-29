@@ -50,7 +50,9 @@ class InsightVMConnector(phantom.BaseConnector):
     def initialize(self):
         config = self.get_config()
 
-        self._base_url = consts.INSIGHTVM_API_URL.format(config[phantom.APP_JSON_DEVICE], config[phantom.APP_JSON_PORT])
+        self._base_url = consts.INSIGHTVM_API_URL.format(
+            config[phantom.APP_JSON_DEVICE], config[phantom.APP_JSON_PORT]
+        )
         self._verify = config.get("verify_server_cert", True)
         self._username = config["username"]
         self._password = config["password"]
@@ -93,7 +95,10 @@ class InsightVMConnector(phantom.BaseConnector):
             return RetVal(phantom.APP_SUCCESS, {})
 
         return RetVal(
-            action_result.set_status(phantom.APP_ERROR, f"Status code: {response.status_code}. Empty response and no information in the header"),
+            action_result.set_status(
+                phantom.APP_ERROR,
+                f"Status code: {response.status_code}. Empty response and no information in the header",
+            ),
             None,
         )
 
@@ -127,14 +132,21 @@ class InsightVMConnector(phantom.BaseConnector):
             resp_json = r.json()
         except Exception as e:
             error_message = self._get_error_message_from_exception(e)
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"), None)
+            return RetVal(
+                action_result.set_status(
+                    phantom.APP_ERROR, f"Unable to parse JSON response. Error: {error_message}"
+                ),
+                None,
+            )
 
         # Please specify the status codes here
         if 200 <= r.status_code < 399:
             return RetVal(phantom.APP_SUCCESS, resp_json)
 
         # You should process the error returned in the json
-        message = "Error from server. Status Code: {} Data from server: {}".format(r.status_code, r.text.replace("{", "{{").replace("}", "}}"))
+        message = "Error from server. Status Code: {} Data from server: {}".format(
+            r.status_code, r.text.replace("{", "{{").replace("}", "}}")
+        )
 
         return RetVal(action_result.set_status(phantom.APP_ERROR, message), None)
 
@@ -184,7 +196,9 @@ class InsightVMConnector(phantom.BaseConnector):
         try:
             request_func = getattr(requests, method)
         except AttributeError:
-            return RetVal(action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json)
+            return RetVal(
+                action_result.set_status(phantom.APP_ERROR, f"Invalid method: {method}"), resp_json
+            )
 
         # Create a URL to connect to
         url = f"{self._base_url}{endpoint}"
@@ -192,15 +206,32 @@ class InsightVMConnector(phantom.BaseConnector):
 
         try:
             r = request_func(
-                url, auth=self._auth, json=data, headers=headers, params=params, verify=self._verify, timeout=consts.INSIGHTVM_DEFAULT_TIMEOUT
+                url,
+                auth=self._auth,
+                json=data,
+                headers=headers,
+                params=params,
+                verify=self._verify,
+                timeout=consts.INSIGHTVM_DEFAULT_TIMEOUT,
             )
         except Exception as e:
-            error_message = f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}"
+            error_message = (
+                f"Error connecting to server. Details: {self._get_error_message_from_exception(e)}"
+            )
             return RetVal(action_result.set_status(phantom.APP_ERROR, error_message), resp_json)
 
         return self._process_response(r, action_result)
 
-    def _paginator(self, action_result, endpoint, headers=None, params=None, data=None, method="get", limit=None):
+    def _paginator(
+        self,
+        action_result,
+        endpoint,
+        headers=None,
+        params=None,
+        data=None,
+        method="get",
+        limit=None,
+    ):
         items_list = list()
 
         if not params:
@@ -218,7 +249,9 @@ class InsightVMConnector(phantom.BaseConnector):
                 )
                 return None
 
-            ret_val, items = self._make_rest_call(action_result, endpoint, headers=headers, params=params, data=data, method=method)
+            ret_val, items = self._make_rest_call(
+                action_result, endpoint, headers=headers, params=params, data=data, method=method
+            )
 
             if phantom.is_fail(ret_val):
                 return None
@@ -243,17 +276,25 @@ class InsightVMConnector(phantom.BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    return action_result.set_status(phantom.APP_ERROR, consts.INSIGHT_INVALID_INTEGER_ERROR_MESSAGE.format(key)), None
+                    return action_result.set_status(
+                        phantom.APP_ERROR, consts.INSIGHT_INVALID_INTEGER_ERROR_MESSAGE.format(key)
+                    ), None
 
                 parameter = int(parameter)
             except Exception:
-                return action_result.set_status(phantom.APP_ERROR, consts.INSIGHT_INVALID_INTEGER_ERROR_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.INSIGHT_INVALID_INTEGER_ERROR_MESSAGE.format(key)
+                ), None
 
             if parameter < 0:
-                return action_result.set_status(phantom.APP_ERROR, consts.INSIGHT_NEGATIVE_INTEGER_ERROR_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.INSIGHT_NEGATIVE_INTEGER_ERROR_MESSAGE.format(key)
+                ), None
 
             if not allow_zero and parameter == 0:
-                return action_result.set_status(phantom.APP_ERROR, consts.INSIGHT_ZERO_INTEGER_ERROR_MESSAGE.format(key)), None
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.INSIGHT_ZERO_INTEGER_ERROR_MESSAGE.format(key)
+                ), None
 
         return phantom.APP_SUCCESS, parameter
 
@@ -319,15 +360,22 @@ class InsightVMConnector(phantom.BaseConnector):
         except Exception as ex:
             self.debug_print(f"Error parsing json: {ex!s}")
             error_message = self._get_error_message_from_exception(ex)
-            return action_result.set_status(phantom.APP_ERROR, f"Error parsing filters. Details: {error_message}")
+            return action_result.set_status(
+                phantom.APP_ERROR, f"Error parsing filters. Details: {error_message}"
+            )
 
         match = param["match"]
         if match not in consts.MATCH_LIST:
-            return action_result.set_status(phantom.APP_ERROR, f"Please provide a value from {consts.MATCH_LIST} in the 'match' parameter")
+            return action_result.set_status(
+                phantom.APP_ERROR,
+                f"Please provide a value from {consts.MATCH_LIST} in the 'match' parameter",
+            )
 
         payload = {"filters": filters, "match": match}
 
-        resp_data = self._paginator(action_result=action_result, endpoint=endpoint, data=payload, method="post")
+        resp_data = self._paginator(
+            action_result=action_result, endpoint=endpoint, data=payload, method="post"
+        )
 
         if resp_data is None:
             return phantom.APP_ERROR
@@ -370,10 +418,16 @@ class InsightVMConnector(phantom.BaseConnector):
         for scan in scan_data:
             try:
                 if scan["status"] != "finished":
-                    self.save_progress("The scan for id: {} is not finished. Continuing with the next scan".format(scan["id"]))
+                    self.save_progress(
+                        "The scan for id: {} is not finished. Continuing with the next scan".format(
+                            scan["id"]
+                        )
+                    )
                     continue
 
-                finished_epoch = datetime.fromisoformat(scan["endTime"].replace("Z", "+00:00")).timestamp()
+                finished_epoch = datetime.fromisoformat(
+                    scan["endTime"].replace("Z", "+00:00")
+                ).timestamp()
 
                 if self.is_poll_now():
                     if count >= max_containers:
