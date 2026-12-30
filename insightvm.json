@@ -12,8 +12,8 @@
     "product_vendor": "Rapid7",
     "product_name": "InsightVM",
     "product_version_regex": ".*",
-    "min_phantom_version": "6.2.1",
-    "python_version": "3.9, 3.13",
+    "min_phantom_version": "7.0.0",
+    "python_version": "3.13",
     "fips_compliant": true,
     "latest_tested_versions": [
         "On prem, Version 6.6.145"
@@ -974,18 +974,6 @@
             "versions": "EQ(*)"
         }
     ],
-    "pip39_dependencies": {
-        "wheel": [
-            {
-                "module": "defusedxml",
-                "input_file": "wheels/shared/defusedxml-0.7.1-py2.py3-none-any.whl"
-            },
-            {
-                "module": "lxml",
-                "input_file": "wheels/py39/lxml-6.1.0-cp39-cp39-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl"
-            }
-        ]
-    },
     "pip313_dependencies": {
         "wheel": [
             {
